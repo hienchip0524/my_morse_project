@@ -133,14 +133,14 @@ void print_screen_output(const char *content) {
 
 
 char *encode_text(const char *input) {
-    long input_len = strlen(input);
+    int input_len = strlen(input);
 
     if (input_len > MAX_ENCODE_INPUT) {
         fprintf(stderr, "Error: Encode input length must not exceed 10000000 characters\n");
         return NULL;
     }
 
-    long capacity = input_len * 20 + 100;
+    int capacity = input_len * 20 + 100;
     char *output = malloc(capacity);
 
     if (output == NULL) {
@@ -170,7 +170,7 @@ char *encode_text(const char *input) {
     */
     int pending_word_space = 0;
 
-    for (long i = 0; i < input_len; i++) {
+    for (int i = 0; i < input_len; i++) {
         char c = input[i];
 
         /*
