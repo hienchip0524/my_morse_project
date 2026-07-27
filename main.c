@@ -594,7 +594,7 @@ int main(int argc, char *argv[])
     {
         remove("encoded.txt");
 
-        long input_len = 0;
+        int input_len = 0;
 
         char *input = read_file(input_file, &input_len, MAX_ENCODE_INPUT);
 
