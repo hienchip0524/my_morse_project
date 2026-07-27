@@ -1,10 +1,5 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -std=c11
-TARGET = my_morse
-SRC = main.c
-
 all:
-	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
+	gcc main.c -o my_morse
 
 clean:
-	rm -f $(TARGET) encoded.txt decoded.txt
+	rm -f my_morse encoded.txt decoded.txt
