@@ -112,21 +112,23 @@ char morse_to_char(const char *morse) {
 char *read_file(const char *filename, long *length, long max_size) {
     char log_input[256];
     char log_output[256];
-
+    //Biết chương trình bắt đầu đọc file nào
     snprintf(log_input, sizeof(log_input), "filename=%s, max_size=%ld", filename, max_size);
     write_log(LOG_INFORMATION, "file_io", "read_file", log_input, "start");
 
     FILE *fp = fopen(filename, "r");
 
     if (fp == NULL) {
+        //Biết lỗi do không mở được input file
         write_log(LOG_ERROR, "file_io", "read_file", log_input, "result=failed, reason=cannot_open_file");
         fprintf(stderr, "Error: Cannot open input file: %s\n", filename);
         return NULL;
     }
-
+    //Confirm fopen chạy đúng
     write_log(LOG_DEBUG, "file_io", "read_file", log_input, "file_opened_successfully");
 
     if (fseek(fp, 0, SEEK_END) != 0) {
+        //Bắt lỗi khi không di chuyển được con trỏ file
         write_log(LOG_ERROR, "file_io", "read_file", log_input, "result=failed, reason=fseek_failed");
         fprintf(stderr, "Error: Cannot seek input file: %s\n", filename);
         fclose(fp);
@@ -136,6 +138,7 @@ char *read_file(const char *filename, long *length, long max_size) {
     long size = ftell(fp);
 
     if (size == -1L) {
+        //Bắt lỗi khi không lấy được kích thước file
         write_log(LOG_ERROR, "file_io", "read_file", log_input, "result=failed, reason=ftell_failed");
         fprintf(stderr, "Error: Cannot determine input file size: %s\n", filename);
         fclose(fp);
@@ -143,7 +146,7 @@ char *read_file(const char *filename, long *length, long max_size) {
     }
 
     rewind(fp);
-
+    //Confirm file size
     snprintf(log_output, sizeof(log_output), "file_size=%ld", size);
     write_log(LOG_DEBUG, "file_io", "read_file", log_input, log_output);
 
@@ -153,6 +156,7 @@ char *read_file(const char *filename, long *length, long max_size) {
     */
 
     if (max_size >= 0 && size > max_size) {
+        //Bắt lỗi input encode > 10.000.000
         snprintf(log_output, sizeof(log_output), "result=failed, reason=file_too_large, file_size=%ld, max_size=%ld", size, max_size);
         write_log(LOG_ERROR, "file_io", "read_file", log_input, log_output);
         fprintf(stderr, "Error: Encode input length must not exceed 10000000 characters\n");
@@ -162,6 +166,7 @@ char *read_file(const char *filename, long *length, long max_size) {
 
     char *buffer = malloc(size + 1);
     if (buffer == NULL) {
+        //Lỗi nghiêm trọng về cấp phát bộ nhớ
         snprintf(log_output, sizeof(log_output), "result=failed, reason=malloc_failed, requested_bytes=%ld", size + 1);
         write_log(LOG_FATAL, "file_io", "read_file", log_input, log_output);
         fprintf(stderr, "Error: Memory allocation failed\n");
@@ -172,6 +177,7 @@ char *read_file(const char *filename, long *length, long max_size) {
     size_t read_size = fread(buffer, 1, size, fp);
 
     if (read_size < (size_t)size && ferror(fp)) {
+        //Bắt lỗi đọc file không đủ
         snprintf(log_output, sizeof(log_output), "result=failed, reason=fread_failed, expected=%ld, actual=%zu", size, read_size);
         write_log(LOG_ERROR, "file_io", "read_file", log_input, log_output);
         fprintf(stderr, "Error: Cannot read input file: %s\n", filename);
@@ -186,7 +192,7 @@ char *read_file(const char *filename, long *length, long max_size) {
     if (length != NULL) {
         *length = (long)read_size;
     }
-
+    //Ghi lại số byte đã đọc
     snprintf(log_output, sizeof(log_output), "result=success, read_size=%zu", read_size);
     write_log(LOG_INFORMATION, "file_io", "read_file", log_input, log_output);
 
@@ -196,19 +202,21 @@ char *read_file(const char *filename, long *length, long max_size) {
 int write_file(const char *filename, const char *content) {
     char log_input[256];
     char log_output[256];
-
+    //Biết chương trình chuẩn bị ghi file nào
     snprintf(log_input, sizeof(log_input), "filename=%s, content_len=%zu", filename, strlen(content));
     write_log(LOG_INFORMATION, "file_io", "write_file", log_input, "start");
 
     FILE *fp = fopen(filename, "w");
 
     if (fp == NULL) {
+        //Bắt lỗi fopen(filename, "w")
         write_log(LOG_ERROR, "file_io", "write_file", log_input, "result=failed, reason=cannot_open_output_file");
         fprintf(stderr, "Error: Cannot write output file: %s\n", filename);
         return 0;
     }
 
     if (fputs(content, fp) == EOF) {
+        //Bắt lỗi ghi nội dung vào file
         write_log(LOG_ERROR, "file_io", "write_file", log_input, "result=failed, reason=fputs_failed");
         fprintf(stderr, "Error: Cannot write output file: %s\n", filename);
         fclose(fp);
@@ -216,11 +224,12 @@ int write_file(const char *filename, const char *content) {
     }
 
     if (fclose(fp) != 0) {
+        //Bắt lỗi khi đóng file
         write_log(LOG_ERROR, "file_io", "write_file", log_input, "result=failed, reason=fclose_failed");
         fprintf(stderr, "Error: Cannot close output file: %s\n", filename);
         return 0;
     }
-
+    //Confirm file output đã được lưu
     snprintf(log_output, sizeof(log_output), "result=success, filename=%s", filename);
     write_log(LOG_INFORMATION, "file_io", "write_file", log_input, log_output);
 
@@ -235,6 +244,7 @@ void print_screen_output(const char *content) {
     snprintf(log_input, sizeof(log_input), "content_len=%zu, screen_limit=%d", len, SCREEN_LIMIT);
 
     if (len > SCREEN_LIMIT) {
+        //Biết màn hình chỉ in 20 ký tự đầu và ...
         write_log(LOG_WARNING, "screen_output", "print_screen_output", log_input, "output_truncated_on_screen");
 
         for (int i = 0; i < SCREEN_LIMIT; i++) {
@@ -242,6 +252,7 @@ void print_screen_output(const char *content) {
         }
         printf("...\n");
     } else {
+        //Ghi nhận output được in đầy đủ
         snprintf(log_output, sizeof(log_output), "result=printed_full_content");
         write_log(LOG_VERBOSE, "screen_output", "print_screen_output", log_input, log_output);
         printf("%s\n", content);
@@ -253,10 +264,12 @@ char *encode_text(const char *input) {
     char log_output[256];
 
     size_t input_len = strlen(input);
+    //Biết encode bắt đầu với input dài bao nhiêu
     snprintf(log_input, sizeof(log_input), "input_len=%zu", input_len);
     write_log(LOG_INFORMATION, "encode", "encode_text", log_input, "start");
 
     if (input_len > (size_t)MAX_ENCODE_INPUT) {
+        //Bắt lỗi giới hạn đề bài
         snprintf(log_output, sizeof(log_output), "result=failed, reason=input_too_long, input_len=%zu, max=%d", input_len, MAX_ENCODE_INPUT);
         write_log(LOG_ERROR, "encode", "encode_text", log_input, log_output);
         fprintf(stderr, "Error: Encode input length must not exceed 10000000 characters\n");
@@ -264,12 +277,14 @@ char *encode_text(const char *input) {
     }
 
     size_t capacity = input_len * 20 + 100;
+    //Confirm dung lượng malloc dự kiến
     snprintf(log_output, sizeof(log_output), "capacity=%zu", capacity);
     write_log(LOG_DEBUG, "encode", "encode_text", log_input, log_output);
 
     char *output = malloc(capacity);
 
     if (output == NULL) {
+        //Lỗi nghiêm trọng
         snprintf(log_output, sizeof(log_output), "result=failed, reason=malloc_failed, requested_bytes=%zu", capacity);
         write_log(LOG_FATAL, "encode", "encode_text", log_input, log_output);
         fprintf(stderr, "Error: Memory allocation failed\n");
@@ -318,6 +333,7 @@ char *encode_text(const char *input) {
         const char *morse = char_to_morse(c);
 
         if (morse == NULL) {
+            //Biết ký tự lỗi và vị trí lỗi
             snprintf(log_output, sizeof(log_output), "result=failed, reason=invalid_character, index=%zu, char=%c, ascii=%d", i, c, (unsigned char)c);
             write_log(LOG_ERROR, "encode", "encode_text", log_input, log_output);
             fprintf(stderr, "Error: Invalid character for encoding: '%c'\n", c);
@@ -348,7 +364,7 @@ char *encode_text(const char *input) {
         p += sprintf(p, "%s", morse);
         first_symbol = 0;
     }
-
+    //Ghi output length sau khi encode
     snprintf(log_output, sizeof(log_output), "result=success, output_len=%zu", strlen(output));
     write_log(LOG_INFORMATION, "encode", "encode_text", log_input, log_output);
 
@@ -382,18 +398,19 @@ int is_valid_morse_token(const char *token) {
 int decode_file(const char *filename, char output[]){
     char log_input[256];
     char log_output[256];
-
+    //Biết file nào đang được decode
     snprintf(log_input, sizeof(log_input), "filename=%s, max_decode_input=%d", filename, MAX_DECODE_INPUT);
     write_log(LOG_INFORMATION, "decode", "decode_file", log_input, "start");
 
     FILE *fin = fopen(filename, "r");
 
     if (fin == NULL){
+        //Không đọc được file Morse
         write_log(LOG_ERROR, "decode", "decode_file", log_input, "result=failed, reason=cannot_open_file");
         fprintf(stderr, "Error: Cannot open input file: %s\n", filename);
         return 0;
     }
-
+    //Confirm fopen OK
     write_log(LOG_DEBUG, "decode", "decode_file", log_input, "file_opened_successfully");
     /*
         Token Morse dài nhất có 15 ký tự.
@@ -425,6 +442,7 @@ int decode_file(const char *filename, char output[]){
             input_count++;
 
             if (input_count > MAX_DECODE_INPUT){
+                //Bắt lỗi giới hạn decode
                 snprintf(log_output, sizeof(log_output), "result=failed, reason=input_too_long, input_count=%d, max=%d", input_count, MAX_DECODE_INPUT);
                 write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                 fprintf(stderr, "Error: Decode input length must not exceed %d characters\n", MAX_DECODE_INPUT);
@@ -462,6 +480,7 @@ int decode_file(const char *filename, char output[]){
                
                 else if (newline_boundary == 1){
                     if (output_pos >= MAX_DECODE_OUTPUT){
+                        //Tránh ghi vượt mảng output
                         snprintf(log_output, sizeof(log_output), "result=failed, reason=output_too_long, output_pos=%d, max=%d", output_pos, MAX_DECODE_OUTPUT);
                         write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                         fprintf(stderr, "Error: Decode output is too long\n");
@@ -488,6 +507,7 @@ int decode_file(const char *filename, char output[]){
                 */
 
                 else if (space_count == 2){
+                    //Bắt lỗi spacing sai quy ước
                     write_log(LOG_ERROR, "decode", "decode_file", log_input, "result=failed, reason=invalid_spacing, space_count=2");
                     fprintf(stderr, "Error: Invalid Morse spacing: 2 spaces\n");
                     fclose(fin);
@@ -503,6 +523,7 @@ int decode_file(const char *filename, char output[]){
 
                 else if (space_count >= 3){
                     if (output_pos >= MAX_DECODE_OUTPUT){
+                        //Tránh ghi vượt mảng output
                         snprintf(log_output, sizeof(log_output), "result=failed, reason=output_too_long, output_pos=%d, max=%d", output_pos, MAX_DECODE_OUTPUT);
                         write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                         fprintf(stderr, "Error: Decode output is too long\n");
@@ -523,7 +544,8 @@ int decode_file(const char *filename, char output[]){
             */
 
             if (token_pos >= MAX_TOKEN_LEN)
-            {
+            {   
+                //Tránh ghi vượt mảng token
                 snprintf(log_output, sizeof(log_output), "result=failed, reason=token_too_long, token_pos=%d, max_token_len=%d", token_pos, MAX_TOKEN_LEN);
                 write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                 fprintf(stderr, "Error: Morse token is too long\n");
@@ -555,6 +577,7 @@ int decode_file(const char *filename, char output[]){
                 */
 
                 if (!is_valid_morse_token(token)){
+                    //Ví dụ +==, ====
                     snprintf(log_output, sizeof(log_output), "result=failed, reason=invalid_morse_symbol_format, token=%s", token);
                     write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                     fprintf(stderr, "Error: Invalid Morse symbol format: %s\n",token);
@@ -568,6 +591,7 @@ int decode_file(const char *filename, char output[]){
                 char decoded = morse_to_char(token);
 
                 if (decoded == '\0'){
+                    //Token hợp lệ về format nhưng không map được
                     snprintf(log_output, sizeof(log_output), "result=failed, reason=unknown_morse_code, token=%s", token);
                     write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                     fprintf(stderr, "Error: Unknown Morse code: %s\n",token);
@@ -575,6 +599,7 @@ int decode_file(const char *filename, char output[]){
                     return 0;
                 }
                 if (output_pos >= MAX_DECODE_OUTPUT){
+                    //Tránh ghi vượt mảng output
                     snprintf(log_output, sizeof(log_output), "result=failed, reason=output_too_long, output_pos=%d, max=%d", output_pos, MAX_DECODE_OUTPUT);
                     write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
                     fprintf(stderr, "Error: Decode output is too long\n");
@@ -636,6 +661,7 @@ int decode_file(const char *filename, char output[]){
 
         }
         else{
+            //Ví dụ input có chữ cái hoặc ký tự lạ
             snprintf(log_output, sizeof(log_output), "result=failed, reason=invalid_character, char=%c, ascii=%d", c, (unsigned char)c);
             write_log(LOG_ERROR, "decode", "decode_file", log_input, log_output);
             fprintf(stderr, "Error: Invalid character in Morse input: '%c'\n",c);
@@ -648,6 +674,7 @@ int decode_file(const char *filename, char output[]){
     */
 
     if (ferror(fin)){
+        //Bắt lỗi đọc file
         write_log(LOG_ERROR, "decode", "decode_file", log_input, "result=failed, reason=fgetc_or_read_error");
         fprintf(stderr,"Error: Cannot read input file\n");
         fclose(fin);
@@ -700,7 +727,7 @@ int decode_file(const char *filename, char output[]){
 
     output[output_pos] = '\0';
     fclose(fin);
-
+    //Ghi output length sau decode
     snprintf(log_output, sizeof(log_output), "result=success, input_count=%d, output_len=%d", input_count, output_pos);
     write_log(LOG_INFORMATION, "decode", "decode_file", log_input, log_output);
 
@@ -719,12 +746,13 @@ int main(int argc, char *argv[])
 {
     char log_input[256];
     char log_output[256];
-
+    //Ghi argc
     snprintf(log_input, sizeof(log_input), "argc=%d", argc);
     write_log(LOG_INFORMATION, "program", "main", log_input, "program_started");
 
     if (argc != 3)
-    {
+    {   
+        //Người dùng nhập sai command
         snprintf(log_output, sizeof(log_output), "result=failed, reason=invalid_argc, expected=3, actual=%d", argc);
         write_log(LOG_WARNING, "cli", "main", log_input, log_output);
         print_usage();
@@ -733,7 +761,7 @@ int main(int argc, char *argv[])
 
     const char *mode = argv[1];
     const char *input_file = argv[2];
-
+    //Confirm tham số dòng lệnh
     snprintf(log_input, sizeof(log_input), "argc=%d, mode=%s, input_file=%s", argc, mode, input_file);
     write_log(LOG_DEBUG, "program", "main", log_input, "arguments_parsed");
     /* =================================================
@@ -741,21 +769,24 @@ int main(int argc, char *argv[])
     ================================================= */
 
     if (strcmp(mode, "-e") == 0)
-    {
+    {   
+        //Biết chương trình đi vào encode
         write_log(LOG_INFORMATION, "encode", "main", log_input, "encode_mode_selected");
 
         remove("encoded.txt");
+        //Ghi nhận encoded.txt đã được remove nếu tồn tại
         write_log(LOG_DEBUG, "encode", "main", "filename=encoded.txt", "old_output_removed_if_exists");
 
         long input_len = 0;
         char *input = read_file(input_file, &input_len, MAX_ENCODE_INPUT);
 
         if (input == NULL)
-        {
+        {   
+            //Encode không đọc được input
             write_log(LOG_ERROR, "encode", "main", log_input, "result=failed, reason=read_file_failed");
             return 1;
         }
-
+        //Ghi input length
         snprintf(log_output, sizeof(log_output), "read_file_success, input_len=%ld", input_len);
         write_log(LOG_INFORMATION, "encode", "main", log_input, log_output);
 
@@ -764,16 +795,17 @@ int main(int argc, char *argv[])
             input được tạo bởi malloc()
             trong read_file().
         */
-
+        //Confirm giải phóng bộ nhớ input
         free(input);
         write_log(LOG_DEBUG, "encode", "main", "resource=input", "freed");
 
         if (output == NULL)
-        {
+        {   
+            //Encode lỗi
             write_log(LOG_ERROR, "encode", "main", log_input, "result=failed, reason=encode_text_failed");
             return 1;
         }
-
+        //Ghi file đã lưu
         snprintf(log_output, sizeof(log_output), "encode_success, output_len=%zu", strlen(output));
         write_log(LOG_INFORMATION, "encode", "main", log_input, log_output);
         /*
@@ -787,14 +819,17 @@ int main(int argc, char *argv[])
         }
         else
         {
+            //File rỗng hợp lệ, không in Output
             write_log(LOG_INFORMATION, "encode", "main", log_input, "output_empty, screen_output_skipped");
         }
 
         if (!write_file("encoded.txt", output))
         {
+            //Không lưu được output
             write_log(LOG_ERROR, "encode", "main", log_input, "result=failed, reason=write_file_failed");
             free(output);
             remove("encoded.txt");
+            //Confirm giải phóng bộ nhớ output
             write_log(LOG_DEBUG, "encode", "main", "resource=output, filename=encoded.txt", "output_freed_and_failed_file_removed");
             return 1;
         }
@@ -804,9 +839,10 @@ int main(int argc, char *argv[])
             output được tạo bởi malloc()
             trong encode_text().
         */
-
+        
         free(output);
         write_log(LOG_DEBUG, "encode", "main", "resource=output", "freed");
+        //Ghi file đã lưu
         write_log(LOG_INFORMATION, "encode", "main", log_input, "result=success, saved_file=encoded.txt");
         return 0;
     }
@@ -816,14 +852,16 @@ int main(int argc, char *argv[])
 
     if (strcmp(mode, "-d") == 0)
     {
+        //Biết chương trình đi vào decode
         write_log(LOG_INFORMATION, "decode", "main", log_input, "decode_mode_selected");
 
+        
         remove("decoded.txt");
         /*
             Decode tối đa 100 ký tự nên dùng mảng
             trên stack, không cần malloc().
         */
-
+        //Ghi nhận decoded.txt đã được remove nếu tồn tại
         write_log(LOG_DEBUG, "decode", "main", "filename=decoded.txt", "old_output_removed_if_exists");
 
         char output[MAX_DECODE_OUTPUT + 1];
@@ -836,6 +874,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
+        //Ghi file đã lưu
         snprintf(log_output, sizeof(log_output), "decode_success, output_len=%zu", strlen(output));
         write_log(LOG_INFORMATION, "decode", "main", log_input, log_output);
         /*
@@ -854,8 +893,10 @@ int main(int argc, char *argv[])
         }
 
         if (!write_file("decoded.txt", output))
-        {
+        {   
+            //Không lưu được output
             write_log(LOG_ERROR, "decode", "main", log_input, "result=failed, reason=write_file_failed");
+            //Confirm giải phóng bộ nhớ output
             remove("decoded.txt");
             write_log(LOG_DEBUG, "decode", "main", "filename=decoded.txt", "failed_output_removed_if_exists");
             return 1;
